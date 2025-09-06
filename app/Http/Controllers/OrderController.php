@@ -13,7 +13,10 @@ class OrderController extends Controller
 {
    public function index()
     {
-        $orders = Order::with('orderItems.menu')->get();
+        $orders = Order::whereHas('orderItems', fn($q) => $q->where('quantity', '>', 0))
+        ->with(['orderItems' => fn($q) => $q->where('quantity', '>', 0)->with('menu')])
+        ->get();
+
         return view('order.index', compact('orders'));
     }
 
@@ -26,12 +29,17 @@ class OrderController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'customer_name' => 'required',
+            'customer_name' => 'required|string|max:255',
             'table_number' => 'required|numeric|min:1',
             'items' => 'required|array|min:1',
             'items.*.menu_id' => 'required|exists:menus,id',
-            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.quantity' => 'required|integer|min:0',
         ]);
+
+        // Pastikan ada minimal satu item yang dipesan > 0
+        if (!collect($request->items)->contains(fn($item) => $item['quantity'] > 0)) {
+            return back()->withErrors(['items' => 'Minimal satu menu harus dipesan.'])->withInput();
+        }
 
         $total = 0;
         $validItems = [];
@@ -52,7 +60,7 @@ class OrderController extends Controller
         $order = Order::create([
             'customer_name' => $request->customer_name,
             'table_number' => $request->table_number,
-            'total_price' => $total
+            'total_price' => $total,
         ]);
 
         foreach ($validItems as $item) {
@@ -60,7 +68,7 @@ class OrderController extends Controller
                 'order_id' => $order->id,
                 'menu_id' => $item['menu_id'],
                 'quantity' => $item['quantity'],
-                'subtotal' => $item['subtotal']
+                'subtotal' => $item['subtotal'],
             ]);
         }
 
@@ -83,12 +91,16 @@ class OrderController extends Controller
     public function update(Request $request, Order $order)
     {
         $request->validate([
-            'customer_name' => 'required',
+            'customer_name' => 'required|string|max:255',
             'table_number' => 'required|numeric|min:1',
             'items' => 'required|array|min:1',
             'items.*.menu_id' => 'required|exists:menus,id',
-            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.quantity' => 'required|integer|min:0',
         ]);
+
+        if (!collect($request->items)->contains(fn($item) => $item['quantity'] > 0)) {
+            return back()->withErrors(['items' => 'Minimal satu menu harus dipesan.'])->withInput();
+        }
 
         $total = 0;
         $validItems = [];
@@ -109,9 +121,10 @@ class OrderController extends Controller
         $order->update([
             'customer_name' => $request->customer_name,
             'table_number' => $request->table_number,
-            'total_price' => $total
+            'total_price' => $total,
         ]);
 
+        // Hapus order item lama, lalu buat yang baru
         $order->orderItems()->delete();
 
         foreach ($validItems as $item) {
@@ -119,7 +132,7 @@ class OrderController extends Controller
                 'order_id' => $order->id,
                 'menu_id' => $item['menu_id'],
                 'quantity' => $item['quantity'],
-                'subtotal' => $item['subtotal']
+                'subtotal' => $item['subtotal'],
             ]);
         }
 

@@ -2,28 +2,35 @@
 
 @section('content')
 <div class="container">
-    <h1>Buat Pesanan</h1>
+    <h1 class="mb-4">Buat Pesanan</h1>
+
+    @if($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <form action="{{ route('orders.store') }}" method="POST">
         @csrf
 
+        {{-- Nama Pelanggan --}}
         <div class="mb-3">
-            <label>Nama Pelanggan</label>
-            <input type="text" name="customer_name" class="form-control" required>
+            <label for="customer_name" class="form-label">Nama Pelanggan</label>
+            <input type="text" name="customer_name" id="customer_name" class="form-control" value="{{ old('customer_name') }}" required>
         </div>
 
+        {{-- Nomor Meja --}}
         <div class="mb-3">
-            <label>Nomor Meja</label>
-            <input type="number" name="table_number" class="form-control" required>
+            <label for="table_number" class="form-label">Nomor Meja</label>
+            <input type="number" name="table_number" id="table_number" class="form-control" value="{{ old('table_number') }}" min="1" required>
         </div>
 
-        <h5>Pesan Menu:</h5>
-            @if($errors->has('quantities'))
-                <div class="alert alert-danger">
-                {{ $errors->first('quantities') }}
-                </div>
-            @endif
-
+        {{-- Tabel Menu --}}
+        <h5 class="mt-4">Pesan Menu:</h5>
         <table class="table table-bordered">
             <thead>
                 <tr>
@@ -33,21 +40,37 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach($menus as $menu)
+                @foreach($menus as $index => $menu)
                 <tr>
                     <td>
                         {{ $menu->name }}
-                        <input type="hidden" name="menu_ids[]" value="{{ $menu->id }}">
+                        <input type="hidden" name="items[{{ $index }}][menu_id]" value="{{ $menu->id }}">
                     </td>
                     <td>Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
-                    <td><input type="number" name="quantities[]" class="form-control" min="0" value="0"></td>
+                    <td>
+                        <input
+                            type="number"
+                            name="items[{{ $index }}][quantity]"
+                            class="form-control"
+                            min="0"
+                            value="{{ old("items.$index.quantity", 0) }}"
+                        >
+                    </td>
                 </tr>
                 @endforeach
             </tbody>
         </table>
 
-        <button type="submit" class="btn btn-success">Kirim Pesanan</button>
-        <button type="reset" class="btn btn-secondary">🔄 Reset </button>
+        {{-- Info total harga (statis karena tanpa JS) --}}
+        <div class="mt-3">
+            <h5>Total Harga: <em>Hitung total akan dilakukan setelah submit.</em></h5>
+        </div>
+
+        {{-- Tombol --}}
+        <div class="mt-3">
+            <button type="submit" class="btn btn-success">✅ Kirim Pesanan</button>
+            <button type="reset" class="btn btn-secondary">🔄 Reset</button>
+        </div>
     </form>
 </div>
 @endsection

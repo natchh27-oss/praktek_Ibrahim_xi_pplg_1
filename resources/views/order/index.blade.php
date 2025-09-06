@@ -34,8 +34,8 @@
                             {{ $item->menu->name }} <br>
                             <small class="text-muted">Kategori: {{ ucfirst($item->menu->category) }}</small>
                         </td>
-                            <td class="text-center">{{ $item->quantity }}</td>
-                            <td>Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
+                        <td class="text-center">{{ $item->quantity }}</td>
+                        <td>Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
                     </tr>
                     @endforeach
                 </tbody>
